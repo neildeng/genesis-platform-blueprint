@@ -1,0 +1,33 @@
+{{ if index .Values "service-mesh" "features" "istio" "base" "enabled" }}
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: istio-base
+  namespace: devops
+spec:
+  project: default
+  destination:
+    namespace: istio-system
+    server: https://kubernetes.default.svc
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - ApplyOutOfSyncOnly=true
+      - CreateNamespace=true
+  sources:
+    - repoURL: {{ index .Values "devops" "repoURL" }}/base
+      targetRevision: {{ index .Values "service-mesh" "features" "istio" "base" "version" }}
+      path: .
+      helm:
+        releaseName: istio-base
+        ignoreMissingValueFiles: true
+  ignoreDifferences:
+    - group: admissionregistration.k8s.io
+      jsonPointers:
+        - /webhooks/0/failurePolicy
+      kind: ValidatingWebhookConfiguration
+      name: istiod-default-validator
+{{ end }}

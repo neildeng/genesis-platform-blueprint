@@ -1,0 +1,27 @@
+{{ if index .Values "cicd" "features" "gitea" "enabled" }}
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: gitea
+  namespace: devops
+spec:
+  project: default
+  destination:
+    namespace: devops
+    server: https://kubernetes.default.svc
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - ApplyOutOfSyncOnly=true
+      - CreateNamespace=true
+  sources:
+    - repoURL: {{ index .Values "devops" "repoURL" }}/gitea
+      targetRevision: {{ index .Values "cicd" "features" "gitea" "version"}}
+      path: .
+      helm:
+        releaseName: gitea
+        ignoreMissingValueFiles: true
+{{ end }}

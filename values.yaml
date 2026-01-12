@@ -1,0 +1,43 @@
+# Default values for genesis-platform-blueprint.
+
+cluster:
+  name: none
+  stage: none
+
+# Repository URL where the sub-charts/directories are located.
+# Defaults to the Zot registry inside the cluster.
+devops:
+  namespace: devops
+  repoURL: oci://zot.devops.svc.cluster.local:5000/devops
+  targetRevision: "0.0.1-beta.1"
+  valuesRepoURL: oci://zot.devops.svc.cluster.local:5000/devops/genesis-platform-blueprint
+
+# Global settings
+project: default
+destinationServer: https://kubernetes.default.svc
+
+# Application Modules
+cicd:
+  enabled: true
+  features:
+    gitea:
+      enabled: true
+      version: "12.4.0"
+
+gateway-api:
+  enabled: true
+  features:
+    standard:
+      enabled: true
+      version: "1.4.1"
+
+service-mesh:
+  enabled: true
+  features:
+    istio:
+      base:
+        enabled: true
+        version: "1.28.2"
+      istiod:
+        enabled: true
+        version: "1.28.2"

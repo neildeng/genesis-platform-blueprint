@@ -1,0 +1,17 @@
+---
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: devops
+resources:
+  - namespace.yaml
+  - zot-0.1.95.yaml
+  - argo-cd-9.2.4.yaml
+  - gateway-api.yaml
+  # Mate：船副 (通常與等級連用)
+  # 不同等級的航海士:
+  #   一等航海士 (Chief Mate)：船上的大副。
+  #   二等航海士 (Second Mate)：資深或資淺船副。
+  #   三等航海士 (Third Mate)：資淺船副。
+  # 這此引用： App Mate：應用程式船副
+  - app-mate.yaml
+  - oci-repos

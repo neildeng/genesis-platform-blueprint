@@ -1,0 +1,6 @@
+apiVersion: v2
+name: genesis-platform-blueprint
+description: 企業級雲原生平台開案藍圖
+type: application
+version: "0.0.1-beta.1"
+appVersion: "0.0.1-beta.1"
