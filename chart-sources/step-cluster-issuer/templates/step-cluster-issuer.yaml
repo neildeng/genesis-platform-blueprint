@@ -15,8 +15,6 @@ metadata:
 spec:
   # step-ca URL
   url: {{ .Values.stepCa.url }}
-  # CA root certificate bundle (will be populated by step-ca)
-  caBundle: ""
   # Provisioner configuration
   provisioner:
     name: {{ .Values.provisioner.name | quote }}
@@ -38,7 +36,6 @@ metadata:
     app.kubernetes.io/managed-by: {{ .Release.Service }}
 spec:
   url: {{ .Values.stepCa.url }}
-  caBundle: ""
   provisioner:
     name: {{ .Values.provisioner.name | quote }}
     kid: {{ .Values.provisioner.kid | quote }}
