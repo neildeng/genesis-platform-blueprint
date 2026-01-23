@@ -1,0 +1,16 @@
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: repo-step-issuer
+  namespace: devops
+  labels:
+    argocd.argoproj.io/secret-type: repository
+type: Opaque
+stringData:
+  enableOCI: "true"
+  insecureOCIForceHttp: "true"
+  name: step-issuer
+  project: default
+  type: helm
+  url: oci://zot.devops.svc.cluster.local:5000/devops/step-issuer
