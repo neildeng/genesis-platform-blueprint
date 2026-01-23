@@ -7,6 +7,16 @@ Uses Helm's built-in certificate generation for quick testing
 {{- $wildcardDomain := printf "*.%s" .Values.cluster.domain }}
 {{- $cert := genSignedCert $wildcardDomain nil (list $wildcardDomain .Values.cluster.domain) (int .Values.tls.selfSigned.validity) $ca }}
 ---
+# Ensure istio-system namespace exists for Gateway TLS
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: istio-system
+  labels:
+    {{- include "genesis.labels" . | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "-21"
+---
 # Self-signed CA certificate
 apiVersion: v1
 kind: Secret
