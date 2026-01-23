@@ -9,11 +9,22 @@ CHART_FILE := $(CHART_NAME)-$(CHART_VERSION).tgz
 
 # Bootstrap the cluster with Argo CD, Zot, and deploy all charts (one-click deployment)
 # This target performs the complete Day-0 setup:
-#   1. Install Argo CD and Zot
-#   2. Wait for CRDs and Zot to be ready
-#   3. Push all charts to Zot
-#   4. Create root Application (app-mate)
+#   1. Download TLS charts (Smallstep) if not present
+#   2. Install Argo CD and Zot
+#   3. Wait for CRDs and Zot to be ready
+#   4. Push all charts to Zot
+#   5. Create secrets and root Application (app-mate)
 bootstrap: lint
+	@echo "=========================================="
+	@echo "Phase 0: Downloading TLS charts (if needed)..."
+	@echo "=========================================="
+	@if [ ! -f bootstrap/oci-repos/packages/step-certificates-$(STEP_CA_VERSION).tgz ]; then \
+		echo "Downloading Smallstep charts..."; \
+		$(MAKE) package-smallstep-charts; \
+	else \
+		echo "Smallstep charts already present, skipping download."; \
+	fi
+	@echo ""
 	@echo "=========================================="
 	@echo "Phase 1: Installing Argo CD and Zot..."
 	@echo "=========================================="
@@ -38,6 +49,12 @@ bootstrap: lint
 	@echo "Phase 3: Installing OCI repository secrets and root Application..."
 	@echo "=========================================="
 	kubectl apply -k bootstrap/oci-repos
+	@echo ""
+	@echo "Creating step-provisioner-password secret (if not exists)..."
+	@kubectl get secret step-provisioner-password -n devops > /dev/null 2>&1 || \
+		kubectl create secret generic step-provisioner-password \
+			--from-literal=password=$$(openssl rand -base64 32) -n devops
+	@echo ""
 	kubectl apply -f bootstrap/app-mate.yaml
 	@echo ""
 	@echo "=========================================="
