@@ -12,7 +12,7 @@ spec:
   parentRefs:
     - group: gateway.networking.k8s.io
       kind: Gateway
-      name: genesis-gateway
+      name: devops-gateway
       namespace: istio-system
   hostnames:
     - "argocd.{{ .Values.cluster.domain }}"

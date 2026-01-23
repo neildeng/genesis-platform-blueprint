@@ -91,8 +91,9 @@ make bootstrap (一鍵部署)
 | 13 | `-5` | `metallb` | 負載平衡器 Application |
 | 14 | `-4` | `metallb-config` | IPAddressPool 和 L2Advertisement |
 | 15 | `0` | `argocd`, `gitea` | 應用程式（預設 wave） |
-| 16 | `5` | `genesis-gateway` | Gateway 資源 |
-| 17 | `10` | `httproute-*` | HTTPRoute 資源 |
+| 16 | `5` | `genesis-gateway` | 對外服務 Gateway (80/443) |
+| 17 | `5` | `devops-gateway` | 管理維運 Gateway (8080/8443) |
+| 18 | `10` | `httproute-*` | HTTPRoute 資源 |
 
 ### Sync-Wave 使用方式
 

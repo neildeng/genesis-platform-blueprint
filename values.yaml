@@ -45,6 +45,7 @@ gateway-api:
     version: "0.15.3"
     addresses:
       - 192.168.247.100-192.168.247.110
+  # Public Gateway for external services
   gateway:
     enabled: true
     className: istio
@@ -54,6 +55,16 @@ gateway-api:
     https:
       enabled: true
       port: 443
+  # DevOps Gateway for management services (Argo CD, Gitea, etc.)
+  devopsGateway:
+    enabled: true
+    className: istio
+    http:
+      enabled: true
+      port: 8080
+    https:
+      enabled: true
+      port: 8443
 
 service-mesh:
   enabled: true
