@@ -64,19 +64,18 @@
 
 ### 一鍵部署（推薦）
 
-執行以下指令完成完整的 Day-0 部署，包含 Argo CD、Zot Registry、TLS 憑證管理：
+執行以下指令完成完整的 Day-0 部署：
 
 ```bash
 make bootstrap
 ```
 
 此指令會自動執行：
-- **Phase 0**：下載 TLS charts（Smallstep，如尚未存在）
 - **Phase 1**：安裝 Argo CD 和 Zot
 - **Phase 2**：等待 CRD 和 Zot 就緒後，推送所有 charts 至 Zot
-- **Phase 3**：建立 OCI repository secrets、step-provisioner-password、app-mate
+- **Phase 3**：建立 OCI repository secrets 和 app-mate
 
-完成後 Argo CD 會自動同步並部署所有啟用的組件，預設使用 **Smallstep TLS** 模式。
+完成後 Argo CD 會自動同步並部署所有啟用的組件（Gitea、Istio、Gateway API、MetalLB 等）。
 
 ### 進階：個別操作
 
@@ -148,7 +147,7 @@ observability:
     version: "3.7.2"
 
 tls:
-  mode: smallstep  # disabled, self-signed, byoc, smallstep（預設）, vault, smallstep-vault
+  mode: disabled  # disabled（預設）, self-signed, byoc, smallstep, vault, smallstep-vault
 ```
 
 ---
@@ -191,29 +190,30 @@ Genesis Platform Blueprint 支援多種 TLS 憑證管理模式：
 
 | 模式 | 說明 | 適用場景 |
 |------|------|----------|
-| `disabled` | 維持 HTTP | 開發測試環境 |
+| `disabled` | 維持 HTTP（**預設**） | 一鍵安裝，開發測試環境 |
 | `self-signed` | Helm 自動生成自簽名憑證 | 快速測試 |
 | `byoc` | 業主自帶憑證 | 有現有憑證的環境 |
-| `smallstep` | Smallstep step-ca（**預設**） | 一鍵安裝，推薦簡單場景 |
+| `smallstep` | Smallstep step-ca | 推薦簡單場景 |
 | `vault` | HashiCorp Vault PKI | 已有 Vault 基礎設施 |
 | `smallstep-vault` | Smallstep RA + Vault CA | 推薦生產環境 |
 
 ### 快速啟用 HTTPS
 
-`make bootstrap` 已預設啟用 Smallstep TLS 模式並自動建立 provisioner 密碼。
-
-如需手動設定或從其他模式切換：
+預設使用 HTTP 模式。如需啟用 HTTPS，請參考以下步驟：
 
 ```bash
-# 1. 下載並推送 Smallstep charts（如尚未存在）
+# 1. 下載並推送 Smallstep charts
 make setup-tls-smallstep
 
-# 2. 如需自訂 provisioner 密碼
-kubectl delete secret step-provisioner-password -n devops
+# 2. 建立 provisioner 密碼
 kubectl create secret generic step-provisioner-password \
   --from-literal=password=YOUR_SECURE_PASSWORD -n devops
 
-# 3. 更新 values.yaml 並推送
+# 3. 更新 values.yaml
+#    tls:
+#      mode: smallstep
+
+# 4. 推送更新
 make push-chart
 ```
 

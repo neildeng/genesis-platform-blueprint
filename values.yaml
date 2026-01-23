@@ -84,13 +84,13 @@ observability:
 # ============================================
 tls:
   # TLS mode selection:
-  # - disabled: Keep HTTP only (development)
+  # - disabled: Keep HTTP only (default, for simple one-click deployment)
   # - self-signed: Helm-generated self-signed certificates (quick testing)
   # - byoc: Bring Your Own Certificate
-  # - smallstep: Use Smallstep step-ca only (default)
+  # - smallstep: Use Smallstep step-ca only
   # - vault: Use HashiCorp Vault PKI only
   # - smallstep-vault: Smallstep RA + Vault CA (recommended for production)
-  mode: smallstep
+  mode: disabled
 
   # Common certificate settings
   secretName: genesis-tls

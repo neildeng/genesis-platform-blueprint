@@ -30,15 +30,14 @@ Genesis Platform Blueprint 是一個使用 **Pure Helm + GitOps 架構**的 Kube
 ### 自我引用循環
 
 ```
-make bootstrap (一鍵部署，含 TLS)
-  → Phase 0: 下載 TLS charts（Smallstep，如尚未存在）
+make bootstrap (一鍵部署)
   → Phase 1: 安裝 Argo CD + Zot
   → 等待 CRD 和 Zot 就緒
-  → Phase 2: 推送所有 charts 至 Zot（含 TLS charts）
-  → Phase 3: 建立 OCI secrets + provisioner password + app-mate Application
+  → Phase 2: 推送所有 charts 至 Zot
+  → Phase 3: 建立 OCI secrets + app-mate Application
     → 指向：oci://zot.devops.svc.cluster.local:5000/devops/genesis-platform-blueprint
-    → app-mate 部署平台組件（Gitea、Istio、Gateway API、Smallstep CA 等）
-      → 平台變為自我管理，預設啟用 TLS
+    → app-mate 部署平台組件（Gitea、Istio、Gateway API 等）
+      → 平台變為自我管理
 ```
 
 ### 目錄結構
@@ -171,17 +170,16 @@ genesis-gateway (5) ◄── 使用 TLS 憑證
 ### 一鍵部署
 
 ```bash
-# 完整的 Day-0 部署（推薦，預設含 Smallstep TLS）
+# 完整的 Day-0 部署（推薦）
 make bootstrap
 
 # 此指令會自動執行：
-#   Phase 0: 下載 TLS charts（Smallstep，如尚未存在）
 #   Phase 1: 安裝 Argo CD 和 Zot
-#   Phase 2: 等待 CRD 和 Zot 就緒後，推送所有 charts 至 Zot（含 TLS charts）
-#   Phase 3: 建立 OCI repository secrets、step-provisioner-password、app-mate
+#   Phase 2: 等待 CRD 和 Zot 就緒後，推送所有 charts 至 Zot
+#   Phase 3: 建立 OCI repository secrets 和 app-mate
 #
 # 完成後 Argo CD 會自動同步並部署所有啟用的組件
-# 預設使用 Smallstep TLS 模式，自動簽發憑證
+# 預設使用 HTTP 模式，TLS 可透過 values.yaml 啟用
 ```
 
 ### 個別操作（進階用途）
@@ -246,10 +244,10 @@ Genesis Platform Blueprint 支援多種 TLS 憑證管理模式，適用於不同
 
 | 模式 | 說明 | 適用場景 |
 |------|------|----------|
-| `disabled` | 維持 HTTP | 開發測試環境 |
+| `disabled` | 維持 HTTP（**預設**） | 一鍵安裝，開發測試環境 |
 | `self-signed` | Helm 自動生成自簽名憑證 | 快速測試 |
 | `byoc` | 業主自帶憑證 | 有現有憑證的環境 |
-| `smallstep` | Smallstep step-ca（**預設**） | 一鍵安裝，推薦簡單場景 |
+| `smallstep` | Smallstep step-ca | 推薦簡單場景 |
 | `vault` | HashiCorp Vault PKI | 已有 Vault 基礎設施 |
 | `smallstep-vault` | Smallstep RA + Vault CA | 推薦生產環境 |
 
@@ -421,7 +419,7 @@ observability:
     version: "3.7.2"
 
 tls:
-  mode: smallstep         # disabled, self-signed, byoc, smallstep, vault, smallstep-vault（預設 smallstep）
+  mode: disabled          # disabled（預設）, self-signed, byoc, smallstep, vault, smallstep-vault
   smallstep:
     ca:
       enabled: true
