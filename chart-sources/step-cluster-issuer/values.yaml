@@ -1,0 +1,29 @@
+# StepClusterIssuer configuration
+issuer:
+  # Kind: StepClusterIssuer or StepIssuer
+  kind: StepClusterIssuer
+  # Issuer name
+  name: genesis-step-issuer
+  # Namespace (only for StepIssuer)
+  namespace: devops
+
+# step-ca connection
+stepCa:
+  # step-ca service URL
+  url: "https://step-certificates.devops.svc.cluster.local"
+
+# Provisioner configuration
+provisioner:
+  # Provisioner name (must match step-ca configuration)
+  name: "genesis-jwk"
+  # kid will be auto-populated by step-issuer controller
+  kid: ""
+
+# Password secret reference
+passwordSecret:
+  # Secret namespace
+  namespace: devops
+  # Secret name
+  name: step-provisioner-password
+  # Secret key
+  key: password

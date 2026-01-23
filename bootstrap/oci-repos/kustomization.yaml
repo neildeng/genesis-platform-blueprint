@@ -19,6 +19,7 @@ resources:
   # TLS Certificate Management
   - repo-step-certificates.yaml
   - repo-step-issuer.yaml
+  - repo-step-cluster-issuer.yaml
   - repo-autocert.yaml
   - repo-vault.yaml
   - repo-cert-manager.yaml

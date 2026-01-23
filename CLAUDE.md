@@ -83,18 +83,17 @@ make bootstrap (一鍵部署，含 TLS)
 | 4 | `-20` | `self-signed` / `cert-manager` | 自簽名憑證或 cert-manager |
 | 5 | `-18` | `step-certificates` | Smallstep CA（如啟用） |
 | 6 | `-17` | `step-issuer` | step-issuer 控制器 |
-| 7 | `-16` | `step-provisioner-password` | Provisioner 密碼 Secret |
-| 8 | `-15` | `StepClusterIssuer` | step-issuer CRD 實例 |
-| 9 | `-14` | `autocert` | mTLS 自動注入（如啟用） |
-| 10 | `-13` | `Certificate` | 各組件 TLS 憑證請求 |
-| 11 | `-10` | `gateway-api-crds` | Gateway API CRD |
-| 12 | `-8` | `istio-base` | Istio 基礎 CRD 和資源 |
-| 13 | `-6` | `istio-istiod` | Istio 控制平面 |
-| 14 | `-5` | `metallb` | 負載平衡器 Application |
-| 15 | `-4` | `metallb-config` | IPAddressPool 和 L2Advertisement |
-| 16 | `0` | `argocd`, `gitea` | 應用程式（預設 wave） |
-| 17 | `5` | `genesis-gateway` | Gateway 資源 |
-| 18 | `10` | `httproute-*` | HTTPRoute 資源 |
+| 7 | `-15` | `step-cluster-issuer` | StepClusterIssuer Application |
+| 8 | `-14` | `autocert` | mTLS 自動注入（如啟用） |
+| 9 | `-13` | `Certificate` | 各組件 TLS 憑證請求 |
+| 10 | `-10` | `gateway-api-crds` | Gateway API CRD |
+| 11 | `-8` | `istio-base` | Istio 基礎 CRD 和資源 |
+| 12 | `-6` | `istio-istiod` | Istio 控制平面 |
+| 13 | `-5` | `metallb` | 負載平衡器 Application |
+| 14 | `-4` | `metallb-config` | IPAddressPool 和 L2Advertisement |
+| 15 | `0` | `argocd`, `gitea` | 應用程式（預設 wave） |
+| 16 | `5` | `genesis-gateway` | Gateway 資源 |
+| 17 | `10` | `httproute-*` | HTTPRoute 資源 |
 
 ### Sync-Wave 使用方式
 
@@ -139,7 +138,7 @@ cert-manager (-20)              step-certificates (-18)
     │                              step-issuer (-17)
     │                                     │
     │                                     ▼
-    │                           StepClusterIssuer (-15)
+    │                        step-cluster-issuer (-15)
     │                                     │
     └──────────────┬──────────────────────┘
                    │

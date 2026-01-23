@@ -1,0 +1,48 @@
+{{/*
+StepClusterIssuer or StepIssuer resource
+Connects step-issuer controller to step-ca for certificate signing
+*/}}
+{{- if eq .Values.issuer.kind "StepClusterIssuer" }}
+apiVersion: certmanager.step.sm/v1beta1
+kind: StepClusterIssuer
+metadata:
+  name: {{ .Values.issuer.name }}
+  labels:
+    app.kubernetes.io/name: {{ .Chart.Name }}
+    app.kubernetes.io/instance: {{ .Release.Name }}
+    app.kubernetes.io/version: {{ .Chart.AppVersion | quote }}
+    app.kubernetes.io/managed-by: {{ .Release.Service }}
+spec:
+  # step-ca URL
+  url: {{ .Values.stepCa.url }}
+  # CA root certificate bundle (will be populated by step-ca)
+  caBundle: ""
+  # Provisioner configuration
+  provisioner:
+    name: {{ .Values.provisioner.name | quote }}
+    kid: {{ .Values.provisioner.kid | quote }}
+    passwordRef:
+      namespace: {{ .Values.passwordSecret.namespace }}
+      name: {{ .Values.passwordSecret.name }}
+      key: {{ .Values.passwordSecret.key }}
+{{- else }}
+apiVersion: certmanager.step.sm/v1beta1
+kind: StepIssuer
+metadata:
+  name: {{ .Values.issuer.name }}
+  namespace: {{ .Values.issuer.namespace }}
+  labels:
+    app.kubernetes.io/name: {{ .Chart.Name }}
+    app.kubernetes.io/instance: {{ .Release.Name }}
+    app.kubernetes.io/version: {{ .Chart.AppVersion | quote }}
+    app.kubernetes.io/managed-by: {{ .Release.Service }}
+spec:
+  url: {{ .Values.stepCa.url }}
+  caBundle: ""
+  provisioner:
+    name: {{ .Values.provisioner.name | quote }}
+    kid: {{ .Values.provisioner.kid | quote }}
+    passwordRef:
+      name: {{ .Values.passwordSecret.name }}
+      key: {{ .Values.passwordSecret.key }}
+{{- end }}
