@@ -1,0 +1,22 @@
+# Gateway API CRDs Helm Chart
+#
+# This chart wraps the official Gateway API CRDs for deployment via Argo CD.
+# CRDs are downloaded from the official release and packaged here for air-gap environments.
+#
+# To update CRDs:
+#   make package-gateway-api-crds VERSION=1.4.1 VARIANT=experimental
+#
+apiVersion: v2
+name: gateway-api-crds
+description: Gateway API Custom Resource Definitions
+type: application
+version: 1.4.1
+appVersion: "1.4.1"
+keywords:
+  - gateway-api
+  - crds
+  - kubernetes
+  - networking
+home: https://gateway-api.sigs.k8s.io/
+sources:
+  - https://github.com/kubernetes-sigs/gateway-api
