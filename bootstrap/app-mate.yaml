@@ -6,6 +6,14 @@ metadata:
   namespace: devops
 spec:
   project: default
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - ApplyOutOfSyncOnly=true
+      - CreateNamespace=true
+      - ServerSideApply=true
   sources:
     - repoURL: oci://zot.devops.svc.cluster.local:5000/devops/genesis-platform-blueprint
       targetRevision: "0.0.1-beta.1"

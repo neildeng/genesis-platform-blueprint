@@ -6,7 +6,6 @@ resources:
   - namespace.yaml
   - zot-0.1.95.yaml
   - argo-cd-9.2.4.yaml
-  - gateway-api.yaml
   # Mate：船副 (通常與等級連用)
   # 不同等級的航海士:
   #   一等航海士 (Chief Mate)：船上的大副。
