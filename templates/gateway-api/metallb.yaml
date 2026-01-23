@@ -1,0 +1,28 @@
+{{- if and (index .Values "gateway-api" "enabled") (index .Values "gateway-api" "metallb" "enabled") }}
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: metallb
+  namespace: {{ .Values.devops.namespace }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "-5"
+spec:
+  project: {{ .Values.project }}
+  destination:
+    namespace: {{ .Values.devops.namespace }}
+    server: {{ .Values.destinationServer }}
+  {{- include "genesis.syncPolicy" . | nindent 2 }}
+  sources:
+    - repoURL: {{ .Values.devops.repoURL }}/metallb
+      targetRevision: {{ index .Values "gateway-api" "metallb" "version" }}
+      path: .
+      helm:
+        releaseName: metallb
+        ignoreMissingValueFiles: true
+        valuesObject:
+          controller:
+            enabled: true
+          speaker:
+            enabled: true
+{{- end }}

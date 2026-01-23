@@ -1,0 +1,42 @@
+{{- if and (index .Values "gateway-api" "enabled") (index .Values "gateway-api" "gateway" "enabled") }}
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: genesis-gateway
+  namespace: istio-system
+  labels:
+    {{- include "genesis.labels" . | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "5"
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  gatewayClassName: {{ index .Values "gateway-api" "gateway" "className" }}
+  listeners:
+    {{- if index .Values "gateway-api" "gateway" "http" "enabled" }}
+    - name: svc-http-{{ index .Values "gateway-api" "gateway" "http" "port" }}
+      hostname: "*.{{ .Values.cluster.domain }}"
+      protocol: HTTP
+      port: {{ index .Values "gateway-api" "gateway" "http" "port" }}
+      allowedRoutes:
+        namespaces:
+          from: All
+    {{- end }}
+    {{- if index .Values "gateway-api" "gateway" "https" "enabled" }}
+    - name: svc-https-{{ index .Values "gateway-api" "gateway" "https" "port" }}
+      hostname: "*.{{ .Values.cluster.domain }}"
+      protocol: HTTPS
+      port: {{ index .Values "gateway-api" "gateway" "https" "port" }}
+      tls:
+        mode: Terminate
+        {{- if ne .Values.tls.mode "disabled" }}
+        certificateRefs:
+          - kind: Secret
+            name: {{ include "genesis.gatewayTlsSecretName" . }}
+            namespace: istio-system
+        {{- end }}
+      allowedRoutes:
+        namespaces:
+          from: All
+    {{- end }}
+{{- end }}

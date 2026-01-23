@@ -1,0 +1,29 @@
+{{- if index .Values "gateway-api" "enabled" }}
+{{- if index .Values "gateway-api" "crds" "enabled" }}
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: gateway-api-crds
+  namespace: {{ .Values.devops.namespace }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "-10"
+spec:
+  project: {{ .Values.project }}
+  destination:
+    server: {{ .Values.destinationServer }}
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      - ServerSideApply=true
+  sources:
+    - repoURL: {{ .Values.devops.repoURL }}/gateway-api-crds
+      targetRevision: {{ index .Values "gateway-api" "crds" "version" }}
+      path: .
+      helm:
+        releaseName: gateway-api-crds
+{{- end }}
+{{- end }}

@@ -1,0 +1,28 @@
+{{- if and (index .Values "gateway-api" "enabled") (index .Values "gateway-api" "metallb" "enabled") }}
+---
+apiVersion: metallb.io/v1beta1
+kind: IPAddressPool
+metadata:
+  name: default
+  namespace: {{ .Values.devops.namespace }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "-4"
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  addresses:
+  {{- range (index .Values "gateway-api" "metallb" "addresses") }}
+    - {{ . }}
+  {{- end }}
+---
+apiVersion: metallb.io/v1beta1
+kind: L2Advertisement
+metadata:
+  name: default
+  namespace: {{ .Values.devops.namespace }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "-4"
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  ipAddressPools:
+    - default
+{{- end }}
