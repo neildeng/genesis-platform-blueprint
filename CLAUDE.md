@@ -424,7 +424,7 @@ tls:
   smallstep:
     ca:
       enabled: true
-      version: "1.29.4"
+      version: "1.29.0"
       mode: standalone    # standalone 或 ra（連接 Vault）
     issuer:
       enabled: true

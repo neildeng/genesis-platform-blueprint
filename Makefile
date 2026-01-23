@@ -147,8 +147,8 @@ package-gateway-api-crds:
 # ============================================
 
 # Chart versions for TLS components
-STEP_CA_VERSION ?= 1.29.4
-STEP_ISSUER_VERSION ?= 0.9.4
+STEP_CA_VERSION ?= 1.29.0
+STEP_ISSUER_VERSION ?= 1.9.11
 AUTOCERT_VERSION ?= 1.20.5
 VAULT_VERSION ?= 0.30.0
 CERT_MANAGER_VERSION ?= 1.17.2

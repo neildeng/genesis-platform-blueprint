@@ -123,7 +123,7 @@ tls:
     # step-certificates (Private CA)
     ca:
       enabled: true
-      version: "1.29.4"
+      version: "1.29.0"
       useLocalChart: true  # Use pre-packaged chart for air-gap
 
       # CA mode:
@@ -200,7 +200,7 @@ tls:
     # step-issuer (cert-manager integration)
     issuer:
       enabled: true
-      version: "0.9.4"
+      version: "1.9.11"
       useLocalChart: true
       kind: StepClusterIssuer
       name: genesis-step-issuer
