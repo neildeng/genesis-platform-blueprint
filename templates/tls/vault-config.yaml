@@ -1,0 +1,198 @@
+{{/*
+Vault PKI Configuration
+Configures Vault PKI secrets engine and Kubernetes auth
+*/}}
+{{- if eq (include "genesis.vaultEnabled" .) "true" }}
+{{- if .Values.tls.vault.pki.autoConfig }}
+---
+# ServiceAccount for Vault configuration job
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: vault-config
+  namespace: {{ .Values.devops.namespace }}
+  labels:
+    {{- include "genesis.labels" . | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "-24"
+---
+# ClusterRoleBinding for Vault configuration
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: vault-config-auth-delegator
+  labels:
+    {{- include "genesis.labels" . | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "-24"
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: system:auth-delegator
+subjects:
+  - kind: ServiceAccount
+    name: vault-config
+    namespace: {{ .Values.devops.namespace }}
+---
+# Vault PKI configuration Job
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: vault-pki-config
+  namespace: {{ .Values.devops.namespace }}
+  labels:
+    {{- include "genesis.labels" . | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "-23"
+    argocd.argoproj.io/hook: Sync
+    argocd.argoproj.io/hook-delete-policy: HookSucceeded
+spec:
+  backoffLimit: 5
+  template:
+    metadata:
+      labels:
+        app: vault-pki-config
+    spec:
+      serviceAccountName: vault-config
+      restartPolicy: OnFailure
+      containers:
+        - name: vault-config
+          image: hashicorp/vault:{{ .Values.tls.vault.version }}
+          env:
+            - name: VAULT_ADDR
+              value: {{ include "genesis.vaultAddress" . | quote }}
+            - name: VAULT_SKIP_VERIFY
+              value: "true"
+          command:
+            - /bin/sh
+            - -c
+            - |
+              set -e
+
+              echo "Waiting for Vault to be ready..."
+              until vault status 2>/dev/null; do
+                echo "Vault not ready, waiting..."
+                sleep 5
+              done
+
+              echo "Vault is ready, checking seal status..."
+              if vault status | grep -q "Sealed.*true"; then
+                echo "ERROR: Vault is sealed. Please unseal Vault first."
+                echo "Run: kubectl exec -it vault-0 -n {{ .Values.devops.namespace }} -- vault operator unseal"
+                exit 1
+              fi
+
+              echo "Logging in with Kubernetes auth..."
+              # For initial setup, we need root token or auto-unseal
+              # This assumes Vault is in dev mode or already configured
+              {{- if .Values.tls.vault.server.dev.enabled }}
+              export VAULT_TOKEN="root"
+              {{- else }}
+              # Try Kubernetes auth
+              vault login -method=kubernetes role=vault-config 2>/dev/null || {
+                echo "Kubernetes auth not configured yet, skipping..."
+                echo "Please configure Vault manually or use dev mode for testing."
+                exit 0
+              }
+              {{- end }}
+
+              echo "Configuring PKI secrets engine..."
+
+              # Enable Root PKI
+              echo "Enabling Root PKI at {{ .Values.tls.vault.pki.rootCA.mountPath }}..."
+              vault secrets enable -path={{ .Values.tls.vault.pki.rootCA.mountPath }} pki 2>/dev/null || echo "Root PKI already enabled"
+              vault secrets tune -max-lease-ttl={{ .Values.tls.vault.pki.rootCA.ttl }} {{ .Values.tls.vault.pki.rootCA.mountPath }}
+
+              {{- if .Values.tls.vault.pki.rootCA.generate }}
+              # Generate Root CA
+              echo "Generating Root CA..."
+              vault write {{ .Values.tls.vault.pki.rootCA.mountPath }}/root/generate/internal \
+                common_name="{{ .Values.tls.vault.pki.rootCA.commonName }}" \
+                ttl={{ .Values.tls.vault.pki.rootCA.ttl }} \
+                key_type={{ .Values.tls.vault.pki.rootCA.keyType }} \
+                key_bits={{ .Values.tls.vault.pki.rootCA.keyBits }} 2>/dev/null || echo "Root CA already exists"
+              {{- end }}
+
+              # Configure Root CA URLs
+              vault write {{ .Values.tls.vault.pki.rootCA.mountPath }}/config/urls \
+                issuing_certificates="{{ include "genesis.vaultAddress" . }}/v1/{{ .Values.tls.vault.pki.rootCA.mountPath }}/ca" \
+                crl_distribution_points="{{ include "genesis.vaultAddress" . }}/v1/{{ .Values.tls.vault.pki.rootCA.mountPath }}/crl"
+
+              # Enable Intermediate PKI
+              echo "Enabling Intermediate PKI at {{ .Values.tls.vault.pki.intermediateCA.mountPath }}..."
+              vault secrets enable -path={{ .Values.tls.vault.pki.intermediateCA.mountPath }} pki 2>/dev/null || echo "Intermediate PKI already enabled"
+              vault secrets tune -max-lease-ttl={{ .Values.tls.vault.pki.intermediateCA.ttl }} {{ .Values.tls.vault.pki.intermediateCA.mountPath }}
+
+              # Check if intermediate CA exists
+              if ! vault read {{ .Values.tls.vault.pki.intermediateCA.mountPath }}/cert/ca 2>/dev/null; then
+                echo "Generating Intermediate CA CSR..."
+                vault write -format=json {{ .Values.tls.vault.pki.intermediateCA.mountPath }}/intermediate/generate/internal \
+                  common_name="{{ .Values.tls.vault.pki.intermediateCA.commonName }}" \
+                  key_type={{ .Values.tls.vault.pki.intermediateCA.keyType }} \
+                  key_bits={{ .Values.tls.vault.pki.intermediateCA.keyBits }} \
+                  | jq -r '.data.csr' > /tmp/intermediate.csr
+
+                echo "Signing Intermediate CA with Root CA..."
+                vault write -format=json {{ .Values.tls.vault.pki.rootCA.mountPath }}/root/sign-intermediate \
+                  csr=@/tmp/intermediate.csr \
+                  format=pem_bundle \
+                  ttl={{ .Values.tls.vault.pki.intermediateCA.ttl }} \
+                  | jq -r '.data.certificate' > /tmp/intermediate.crt
+
+                echo "Setting Intermediate CA certificate..."
+                vault write {{ .Values.tls.vault.pki.intermediateCA.mountPath }}/intermediate/set-signed \
+                  certificate=@/tmp/intermediate.crt
+              else
+                echo "Intermediate CA already exists, skipping generation"
+              fi
+
+              # Configure Intermediate CA URLs
+              vault write {{ .Values.tls.vault.pki.intermediateCA.mountPath }}/config/urls \
+                issuing_certificates="{{ include "genesis.vaultAddress" . }}/v1/{{ .Values.tls.vault.pki.intermediateCA.mountPath }}/ca" \
+                crl_distribution_points="{{ include "genesis.vaultAddress" . }}/v1/{{ .Values.tls.vault.pki.intermediateCA.mountPath }}/crl"
+
+              # Create PKI Roles
+              echo "Creating PKI roles..."
+              {{- range .Values.tls.vault.pki.roles }}
+              vault write {{ $.Values.tls.vault.pki.intermediateCA.mountPath }}/roles/{{ .name }} \
+                allowed_domains="{{ join "," .allowedDomains }},{{ $.Values.cluster.domain }}" \
+                allow_subdomains={{ .allowSubdomains }} \
+                allow_bare_domains=true \
+                max_ttl={{ .maxTTL }}
+              {{- end }}
+
+              # Enable Kubernetes auth
+              echo "Enabling Kubernetes auth..."
+              vault auth enable kubernetes 2>/dev/null || echo "Kubernetes auth already enabled"
+              vault write auth/kubernetes/config \
+                kubernetes_host="https://kubernetes.default.svc.cluster.local:443"
+
+              # Create Kubernetes auth roles
+              echo "Creating Kubernetes auth roles..."
+              {{- range .Values.tls.vault.kubernetes.roles }}
+              vault write auth/kubernetes/role/{{ .name }} \
+                bound_service_account_names={{ join "," .boundServiceAccounts }} \
+                bound_service_account_namespaces={{ join "," .boundNamespaces }} \
+                policies={{ join "," .policies }} \
+                ttl=1h
+              {{- end }}
+
+              # Create PKI policy
+              echo "Creating PKI policy..."
+              vault policy write pki-issuer - <<EOF
+              # Allow issuing certificates
+              path "{{ .Values.tls.vault.pki.intermediateCA.mountPath }}/sign/*" {
+                capabilities = ["create", "update"]
+              }
+              path "{{ .Values.tls.vault.pki.intermediateCA.mountPath }}/issue/*" {
+                capabilities = ["create"]
+              }
+              # Allow reading CA cert
+              path "{{ .Values.tls.vault.pki.intermediateCA.mountPath }}/cert/ca" {
+                capabilities = ["read"]
+              }
+              EOF
+
+              echo "Vault PKI configuration completed successfully!"
+{{- end }}
+{{- end }}

@@ -1,0 +1,47 @@
+{{/*
+cert-manager Application
+Deploys cert-manager for Vault PKI integration
+*/}}
+{{- if eq .Values.tls.mode "vault" }}
+{{- if .Values.tls.certManager.install }}
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: cert-manager
+  namespace: {{ .Values.devops.namespace }}
+  labels:
+    {{- include "genesis.labels" . | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "-20"
+spec:
+  project: {{ .Values.project }}
+  source:
+    {{- if .Values.tls.certManager.useLocalChart }}
+    repoURL: {{ .Values.devops.repoURL }}/cert-manager
+    {{- else }}
+    repoURL: https://charts.jetstack.io
+    chart: cert-manager
+    {{- end }}
+    targetRevision: {{ .Values.tls.certManager.version | quote }}
+    helm:
+      valuesObject:
+        # Install CRDs
+        crds:
+          enabled: true
+          keep: true
+
+        # Resources
+        resources:
+          requests:
+            cpu: 50m
+            memory: 64Mi
+          limits:
+            cpu: 200m
+            memory: 128Mi
+
+  destination:
+    server: {{ .Values.destinationServer }}
+    namespace: cert-manager
+  {{- include "genesis.syncPolicy" . | nindent 2 }}
+{{- end }}
+{{- end }}

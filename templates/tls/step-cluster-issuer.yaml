@@ -1,0 +1,77 @@
+{{/*
+StepClusterIssuer or StepIssuer resource
+Connects step-issuer to step-ca for certificate signing
+*/}}
+{{- if eq (include "genesis.smallstepEnabled" .) "true" }}
+{{- if .Values.tls.smallstep.issuer.enabled }}
+---
+# step-ca provisioner password secret
+apiVersion: v1
+kind: Secret
+metadata:
+  name: step-provisioner-password
+  namespace: {{ .Values.devops.namespace }}
+  labels:
+    {{- include "genesis.labels" . | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "-16"
+type: Opaque
+{{- if .Values.tls.smallstep.ca.password.existingSecret }}
+# Using existing secret - this is a placeholder
+data: {}
+{{- else if .Values.tls.smallstep.ca.password.autoGenerate }}
+# Auto-generated password (development only)
+stringData:
+  password: {{ randAlphaNum 32 | quote }}
+{{- else }}
+# Password should be provided via existingSecret
+data: {}
+{{- end }}
+---
+# StepClusterIssuer or StepIssuer
+{{- if eq .Values.tls.smallstep.issuer.kind "StepClusterIssuer" }}
+apiVersion: certmanager.step.sm/v1beta1
+kind: StepClusterIssuer
+metadata:
+  name: {{ .Values.tls.smallstep.issuer.name }}
+  labels:
+    {{- include "genesis.labels" . | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "-15"
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  # step-ca URL
+  url: {{ include "genesis.stepCaUrl" . }}
+  # CA root certificate bundle (will be populated by step-ca)
+  caBundle: ""
+  # Provisioner configuration
+  provisioner:
+    name: {{ (index .Values.tls.smallstep.ca.provisioners 0).name | quote }}
+    kid: ""
+    passwordRef:
+      namespace: {{ .Values.devops.namespace }}
+      name: step-provisioner-password
+      key: password
+{{- else }}
+apiVersion: certmanager.step.sm/v1beta1
+kind: StepIssuer
+metadata:
+  name: {{ .Values.tls.smallstep.issuer.name }}
+  namespace: {{ .Values.devops.namespace }}
+  labels:
+    {{- include "genesis.labels" . | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "-15"
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  url: {{ include "genesis.stepCaUrl" . }}
+  caBundle: ""
+  provisioner:
+    name: {{ (index .Values.tls.smallstep.ca.provisioners 0).name | quote }}
+    kid: ""
+    passwordRef:
+      name: step-provisioner-password
+      key: password
+{{- end }}
+{{- end }}
+{{- end }}

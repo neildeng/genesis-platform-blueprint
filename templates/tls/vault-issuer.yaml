@@ -1,0 +1,73 @@
+{{/*
+Vault ClusterIssuer for cert-manager
+Connects cert-manager to Vault PKI for certificate signing
+*/}}
+{{- if eq .Values.tls.mode "vault" }}
+{{- if .Values.tls.certManager.vaultIssuer.enabled }}
+---
+# ServiceAccount for cert-manager to authenticate with Vault
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: cert-manager-vault
+  namespace: cert-manager
+  labels:
+    {{- include "genesis.labels" . | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "-19"
+---
+# Secret for ServiceAccount token (Kubernetes 1.24+)
+apiVersion: v1
+kind: Secret
+metadata:
+  name: cert-manager-vault-token
+  namespace: cert-manager
+  labels:
+    {{- include "genesis.labels" . | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "-19"
+    kubernetes.io/service-account.name: cert-manager-vault
+type: kubernetes.io/service-account-token
+---
+# Vault ClusterIssuer
+{{- if eq .Values.tls.certManager.vaultIssuer.kind "ClusterIssuer" }}
+apiVersion: cert-manager.io/v1
+kind: ClusterIssuer
+{{- else }}
+apiVersion: cert-manager.io/v1
+kind: Issuer
+{{- end }}
+metadata:
+  name: {{ .Values.tls.certManager.vaultIssuer.name }}
+  {{- if eq .Values.tls.certManager.vaultIssuer.kind "Issuer" }}
+  namespace: {{ .Values.devops.namespace }}
+  {{- end }}
+  labels:
+    {{- include "genesis.labels" . | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "-18"
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  vault:
+    # Vault server address
+    server: {{ include "genesis.vaultAddress" . }}
+    # PKI path
+    path: {{ .Values.tls.vault.pki.intermediateCA.mountPath }}/sign/{{ (index .Values.tls.vault.pki.roles 0).name }}
+    # CA bundle (optional, for custom CA)
+    # caBundle: ""
+    # Kubernetes auth
+    auth:
+      kubernetes:
+        # Vault auth role
+        role: cert-manager
+        # Vault auth mount path
+        mountPath: /v1/auth/{{ .Values.tls.vault.kubernetes.mountPath }}
+        # ServiceAccount reference
+        serviceAccountRef:
+          name: cert-manager-vault
+        # Secret containing the ServiceAccount token
+        secretRef:
+          name: cert-manager-vault-token
+          key: token
+{{- end }}
+{{- end }}

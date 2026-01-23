@@ -1,0 +1,125 @@
+{{/*
+Certificate resources for platform components
+Uses step-issuer or cert-manager Vault issuer to request certificates
+*/}}
+{{- if eq (include "genesis.useCertificate" .) "true" }}
+
+{{- $duration := .Values.tls.duration }}
+{{- $renewBefore := .Values.tls.renewBefore }}
+{{- $domain := .Values.cluster.domain }}
+
+# ============================================
+# Gateway Wildcard Certificate
+# ============================================
+{{- if and (index .Values "gateway-api" "enabled") (index .Values "gateway-api" "gateway" "https" "enabled") }}
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: genesis-gateway-tls
+  namespace: istio-system
+  labels:
+    {{- include "genesis.labels" . | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "-13"
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  secretName: {{ include "genesis.gatewayTlsSecretName" . }}
+  duration: {{ $duration }}
+  renewBefore: {{ $renewBefore }}
+
+  # Subject
+  commonName: "*.{{ $domain }}"
+
+  # DNS names
+  dnsNames:
+    - "*.{{ $domain }}"
+    - "{{ $domain }}"
+
+  # Private key settings
+  privateKey:
+    algorithm: ECDSA
+    size: 256
+
+  # Issuer reference
+  issuerRef:
+    {{- include "genesis.issuerRef" . | nindent 4 }}
+{{- end }}
+
+# ============================================
+# ArgoCD Certificate
+# ============================================
+{{- if and .Values.cicd.enabled .Values.cicd.argocd.enabled }}
+{{- $argocdTls := index .Values.cicd.argocd "tls" }}
+{{- if and $argocdTls $argocdTls.enabled }}
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: argocd-tls
+  namespace: {{ .Values.devops.namespace }}
+  labels:
+    {{- include "genesis.labels" . | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "-13"
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  secretName: {{ $argocdTls.secretName | default "argocd-tls" }}
+  duration: {{ $duration }}
+  renewBefore: {{ $renewBefore }}
+
+  commonName: argocd.{{ $domain }}
+
+  dnsNames:
+    - argocd.{{ $domain }}
+    - argocd-server.{{ .Values.devops.namespace }}.svc.cluster.local
+    - argocd-server.{{ .Values.devops.namespace }}.svc
+
+  privateKey:
+    algorithm: ECDSA
+    size: 256
+
+  issuerRef:
+    {{- include "genesis.issuerRef" . | nindent 4 }}
+{{- end }}
+{{- end }}
+
+# ============================================
+# Gitea Certificate
+# ============================================
+{{- if and .Values.cicd.enabled .Values.cicd.gitea.enabled }}
+{{- $giteaTls := index .Values.cicd.gitea "tls" }}
+{{- if and $giteaTls $giteaTls.enabled }}
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: gitea-tls
+  namespace: {{ .Values.devops.namespace }}
+  labels:
+    {{- include "genesis.labels" . | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "-13"
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  secretName: {{ $giteaTls.secretName | default "gitea-tls" }}
+  duration: {{ $duration }}
+  renewBefore: {{ $renewBefore }}
+
+  commonName: gitea.{{ $domain }}
+
+  dnsNames:
+    - gitea.{{ $domain }}
+    - gitea-http.{{ .Values.devops.namespace }}.svc.cluster.local
+    - gitea-http.{{ .Values.devops.namespace }}.svc
+
+  privateKey:
+    algorithm: ECDSA
+    size: 256
+
+  issuerRef:
+    {{- include "genesis.issuerRef" . | nindent 4 }}
+{{- end }}
+{{- end }}
+
+{{- end }}

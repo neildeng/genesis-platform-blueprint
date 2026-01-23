@@ -1,0 +1,82 @@
+{{/*
+HashiCorp Vault Application
+Deploys Vault server for secrets and PKI management
+*/}}
+{{- if eq (include "genesis.vaultEnabled" .) "true" }}
+{{- if .Values.tls.vault.install }}
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: vault
+  namespace: {{ .Values.devops.namespace }}
+  labels:
+    {{- include "genesis.labels" . | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "-25"
+spec:
+  project: {{ .Values.project }}
+  source:
+    {{- if .Values.tls.vault.useLocalChart }}
+    repoURL: {{ .Values.devops.repoURL }}/vault
+    {{- else }}
+    repoURL: https://helm.releases.hashicorp.com
+    chart: vault
+    {{- end }}
+    targetRevision: {{ .Values.tls.vault.version | quote }}
+    helm:
+      valuesObject:
+        server:
+          {{- if .Values.tls.vault.server.dev.enabled }}
+          dev:
+            enabled: true
+            devRootToken: "root"
+          {{- else }}
+          ha:
+            enabled: {{ .Values.tls.vault.server.ha.enabled }}
+            {{- if .Values.tls.vault.server.ha.enabled }}
+            replicas: {{ .Values.tls.vault.server.ha.replicas }}
+            raft:
+              enabled: {{ .Values.tls.vault.server.ha.raft.enabled }}
+              setNodeId: true
+              config: |
+                ui = true
+                listener "tcp" {
+                  tls_disable = 1
+                  address = "[::]:8200"
+                  cluster_address = "[::]:8201"
+                }
+                storage "raft" {
+                  path = "/vault/data"
+                }
+                service_registration "kubernetes" {}
+            {{- end }}
+          {{- end }}
+
+          dataStorage:
+            enabled: true
+            size: {{ .Values.tls.vault.server.storage.size }}
+            {{- if .Values.tls.vault.server.storage.storageClass }}
+            storageClass: {{ .Values.tls.vault.server.storage.storageClass | quote }}
+            {{- end }}
+
+          resources:
+            {{- toYaml .Values.tls.vault.server.resources | nindent 12 }}
+
+          # Service Account for Kubernetes auth
+          serviceAccount:
+            create: true
+            name: vault
+
+        injector:
+          enabled: {{ .Values.tls.vault.injector.enabled }}
+
+        # CSI Provider
+        csi:
+          enabled: false
+
+  destination:
+    server: {{ .Values.destinationServer }}
+    namespace: {{ .Values.devops.namespace }}
+  {{- include "genesis.syncPolicy" . | nindent 2 }}
+{{- end }}
+{{- end }}

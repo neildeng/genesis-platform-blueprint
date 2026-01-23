@@ -1,0 +1,56 @@
+{{/*
+Self-signed TLS certificates
+Uses Helm's built-in certificate generation for quick testing
+*/}}
+{{- if eq .Values.tls.mode "self-signed" }}
+{{- $ca := genCA (printf "%s CA" .Values.tls.selfSigned.organization) (int .Values.tls.selfSigned.validity) }}
+{{- $wildcardDomain := printf "*.%s" .Values.cluster.domain }}
+{{- $cert := genSignedCert $wildcardDomain nil (list $wildcardDomain .Values.cluster.domain) (int .Values.tls.selfSigned.validity) $ca }}
+---
+# Self-signed CA certificate
+apiVersion: v1
+kind: Secret
+metadata:
+  name: genesis-ca
+  namespace: {{ .Values.devops.namespace }}
+  labels:
+    {{- include "genesis.labels" . | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "-20"
+type: Opaque
+data:
+  ca.crt: {{ $ca.Cert | b64enc }}
+  ca.key: {{ $ca.Key | b64enc }}
+---
+# Self-signed TLS certificate (wildcard)
+apiVersion: v1
+kind: Secret
+metadata:
+  name: {{ include "genesis.tlsSecretName" . }}
+  namespace: {{ .Values.devops.namespace }}
+  labels:
+    {{- include "genesis.labels" . | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "-20"
+type: kubernetes.io/tls
+data:
+  tls.crt: {{ $cert.Cert | b64enc }}
+  tls.key: {{ $cert.Key | b64enc }}
+  ca.crt: {{ $ca.Cert | b64enc }}
+---
+# Copy TLS secret to istio-system for Gateway use
+apiVersion: v1
+kind: Secret
+metadata:
+  name: {{ include "genesis.tlsSecretName" . }}
+  namespace: istio-system
+  labels:
+    {{- include "genesis.labels" . | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "-20"
+type: kubernetes.io/tls
+data:
+  tls.crt: {{ $cert.Cert | b64enc }}
+  tls.key: {{ $cert.Key | b64enc }}
+  ca.crt: {{ $ca.Cert | b64enc }}
+{{- end }}

@@ -1,0 +1,48 @@
+{{/*
+autocert Application
+Deploys Smallstep autocert for automatic mTLS injection into pods
+*/}}
+{{- if eq (include "genesis.smallstepEnabled" .) "true" }}
+{{- if .Values.tls.smallstep.autocert.enabled }}
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: autocert
+  namespace: {{ .Values.devops.namespace }}
+  labels:
+    {{- include "genesis.labels" . | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "-14"
+spec:
+  project: {{ .Values.project }}
+  source:
+    {{- if .Values.tls.smallstep.autocert.useLocalChart }}
+    repoURL: {{ .Values.devops.repoURL }}/autocert
+    {{- else }}
+    repoURL: https://smallstep.github.io/helm-charts
+    chart: autocert
+    {{- end }}
+    targetRevision: {{ .Values.tls.smallstep.autocert.version | quote }}
+    helm:
+      valuesObject:
+        # Use existing step-ca
+        ca:
+          enabled: false
+          url: {{ include "genesis.stepCaUrl" . }}
+
+        # Certificate settings
+        certLifetime: {{ .Values.tls.smallstep.autocert.certDuration | quote }}
+        renewBefore: {{ .Values.tls.smallstep.autocert.renewBefore | quote }}
+
+        # Namespace restrictions
+        autocert:
+          {{- if .Values.tls.smallstep.autocert.inject.namespaces }}
+          restrictCertificatesToNamespace: true
+          {{- end }}
+
+  destination:
+    server: {{ .Values.destinationServer }}
+    namespace: step-autocert
+  {{- include "genesis.syncPolicy" . | nindent 2 }}
+{{- end }}
+{{- end }}

@@ -1,0 +1,37 @@
+{{/*
+step-issuer Application
+Deploys the cert-manager issuer controller for step-ca
+*/}}
+{{- if eq (include "genesis.smallstepEnabled" .) "true" }}
+{{- if .Values.tls.smallstep.issuer.enabled }}
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: step-issuer
+  namespace: {{ .Values.devops.namespace }}
+  labels:
+    {{- include "genesis.labels" . | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "-17"
+spec:
+  project: {{ .Values.project }}
+  source:
+    {{- if .Values.tls.smallstep.issuer.useLocalChart }}
+    repoURL: {{ .Values.devops.repoURL }}/step-issuer
+    {{- else }}
+    repoURL: https://smallstep.github.io/helm-charts
+    chart: step-issuer
+    {{- end }}
+    targetRevision: {{ .Values.tls.smallstep.issuer.version | quote }}
+    helm:
+      valuesObject:
+        # Install CRDs
+        crds:
+          create: true
+
+  destination:
+    server: {{ .Values.destinationServer }}
+    namespace: step-issuer
+  {{- include "genesis.syncPolicy" . | nindent 2 }}
+{{- end }}
+{{- end }}
