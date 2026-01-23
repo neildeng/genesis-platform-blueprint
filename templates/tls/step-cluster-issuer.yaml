@@ -20,27 +20,29 @@ metadata:
     - resources-finalizer.argocd.argoproj.io
 spec:
   project: {{ .Values.project }}
-  source:
-    repoURL: {{ .Values.devops.repoURL }}/step-cluster-issuer
-    targetRevision: "0.1.0"
-    helm:
-      valuesObject:
-        issuer:
-          kind: {{ .Values.tls.smallstep.issuer.kind }}
-          name: {{ .Values.tls.smallstep.issuer.name }}
-          namespace: {{ .Values.devops.namespace }}
-        stepCa:
-          url: {{ include "genesis.stepCaUrl" . }}
-        provisioner:
-          name: {{ (index .Values.tls.smallstep.ca.provisioners 0).name | quote }}
-          kid: ""
-        passwordSecret:
-          namespace: {{ .Values.devops.namespace }}
-          name: step-provisioner-password
-          key: password
   destination:
     server: {{ .Values.destinationServer }}
     namespace: {{ .Values.devops.namespace }}
+  sources:
+    - repoURL: {{ .Values.devops.repoURL }}/step-cluster-issuer
+      targetRevision: "0.1.0"
+      path: .
+      helm:
+        releaseName: step-cluster-issuer
+        valuesObject:
+          issuer:
+            kind: {{ .Values.tls.smallstep.issuer.kind }}
+            name: {{ .Values.tls.smallstep.issuer.name }}
+            namespace: {{ .Values.devops.namespace }}
+          stepCa:
+            url: {{ include "genesis.stepCaUrl" . }}
+          provisioner:
+            name: {{ (index .Values.tls.smallstep.ca.provisioners 0).name | quote }}
+            kid: ""
+          passwordSecret:
+            namespace: {{ .Values.devops.namespace }}
+            name: step-provisioner-password
+            key: password
   syncPolicy:
     automated:
       prune: true
