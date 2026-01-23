@@ -1,6 +1,0 @@
----
-env:
-  PILOT_ENABLE_ALPHA_GATEWAY_API: true
-pilot:
-  env:
-    PILOT_ENABLE_ALPHA_GATEWAY_API: true

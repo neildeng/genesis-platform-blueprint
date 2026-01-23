@@ -1,5 +1,0 @@
-apiVersion: v2
-name: gateway-api-extra
-type: application
-version: 2026.01.09
-appVersion: "2026.01.09"
