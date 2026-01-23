@@ -17,7 +17,7 @@ spec:
   project: {{ .Values.project }}
   destination:
     server: {{ .Values.destinationServer }}
-    namespace: step-issuer
+    namespace: {{ .Values.devops.namespace }}
   {{- include "genesis.syncPolicy" . | nindent 2 }}
   sources:
     - repoURL: {{ .Values.devops.repoURL }}/step-issuer
