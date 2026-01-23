@@ -62,29 +62,36 @@
 
 ## 快速啟動
 
-### Phase 1：啟動
+### 一鍵部署（推薦）
 
-執行以下指令安裝 Argo CD、Zot Registry，並啟動同步鏈：
+執行以下指令完成完整的 Day-0 部署，包含 Argo CD、Zot Registry、TLS 憑證管理：
 
 ```bash
 make bootstrap
 ```
 
-### Phase 2：部署平台
+此指令會自動執行：
+- **Phase 0**：下載 TLS charts（Smallstep，如尚未存在）
+- **Phase 1**：安裝 Argo CD 和 Zot
+- **Phase 2**：等待 CRD 和 Zot 就緒後，推送所有 charts 至 Zot
+- **Phase 3**：建立 OCI repository secrets、step-provisioner-password、app-mate
 
-為避免外部相依性，我們使用內部 Zot registry 作為事實來源。
+完成後 Argo CD 會自動同步並部署所有啟用的組件，預設使用 **Smallstep TLS** 模式。
 
-1. **推送預先打包的 Charts**：將外部 charts（ArgoCD、Istio、MetalLB 等）推送至內部 registry。
+### 進階：個別操作
+
+如需單獨操作（Argo CD 和 Zot 已運行時）：
+
 ```bash
-make push-base-charts
+# 推送所有 charts（base + blueprint）
+make push-all-charts
+
+# 或分開推送
+make push-base-charts       # 只推送預先打包的 base charts
+make push-chart             # 只推送 blueprint chart
 ```
 
-2. **推送藍圖**：打包並推送本藍圖為 Helm Chart。
-```bash
-make push-chart
-```
-
-3. **驗證**：Argo CD 會偵測 Zot 中的新 chart 版本，並同步 `values.yaml` 中定義的應用程式。
+驗證：Argo CD 會偵測 Zot 中的新 chart 版本，並同步 `values.yaml` 中定義的應用程式。
 
 ---
 
@@ -141,7 +148,7 @@ observability:
     version: "3.7.2"
 
 tls:
-  mode: disabled  # disabled, self-signed, byoc, smallstep, vault, smallstep-vault
+  mode: smallstep  # disabled, self-signed, byoc, smallstep（預設）, vault, smallstep-vault
 ```
 
 ---
@@ -184,20 +191,25 @@ Genesis Platform Blueprint 支援多種 TLS 憑證管理模式：
 
 | 模式 | 說明 | 適用場景 |
 |------|------|----------|
-| `disabled` | 維持 HTTP（預設） | 開發測試環境 |
+| `disabled` | 維持 HTTP | 開發測試環境 |
 | `self-signed` | Helm 自動生成自簽名憑證 | 快速測試 |
 | `byoc` | 業主自帶憑證 | 有現有憑證的環境 |
-| `smallstep` | Smallstep step-ca | 推薦簡單場景 |
+| `smallstep` | Smallstep step-ca（**預設**） | 一鍵安裝，推薦簡單場景 |
 | `vault` | HashiCorp Vault PKI | 已有 Vault 基礎設施 |
 | `smallstep-vault` | Smallstep RA + Vault CA | 推薦生產環境 |
 
 ### 快速啟用 HTTPS
 
+`make bootstrap` 已預設啟用 Smallstep TLS 模式並自動建立 provisioner 密碼。
+
+如需手動設定或從其他模式切換：
+
 ```bash
-# 1. 下載並推送 Smallstep charts
+# 1. 下載並推送 Smallstep charts（如尚未存在）
 make setup-tls-smallstep
 
-# 2. 建立 provisioner 密碼
+# 2. 如需自訂 provisioner 密碼
+kubectl delete secret step-provisioner-password -n devops
 kubectl create secret generic step-provisioner-password \
   --from-literal=password=YOUR_SECURE_PASSWORD -n devops
 

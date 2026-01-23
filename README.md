@@ -62,29 +62,36 @@
 
 ## Quick Start
 
-### Phase 1: Bootstrap
+### One-Click Deployment (Recommended)
 
-Run the following command to install Argo CD, Zot Registry, and start the sync chain:
+Run the following command for complete Day-0 deployment, including Argo CD, Zot Registry, and TLS certificate management:
 
 ```bash
 make bootstrap
 ```
 
-### Phase 2: Deploy Platform
+This command automatically performs:
+- **Phase 0**: Download TLS charts (Smallstep, if not present)
+- **Phase 1**: Install Argo CD and Zot
+- **Phase 2**: Wait for CRDs and Zot, then push all charts to Zot
+- **Phase 3**: Create OCI repository secrets, step-provisioner-password, and app-mate
 
-To prevent external dependencies, we use the internal Zot registry as the source of truth.
+After completion, Argo CD will auto-sync and deploy all enabled components with **Smallstep TLS** mode enabled by default.
 
-1. **Push Pre-packaged Charts**: Push external charts (ArgoCD, Istio, MetalLB, etc.) to the internal registry.
+### Advanced: Individual Operations
+
+For separate operations (when Argo CD and Zot are already running):
+
 ```bash
-make push-base-charts
+# Push all charts (base + blueprint)
+make push-all-charts
+
+# Or push separately
+make push-base-charts       # Push pre-packaged base charts only
+make push-chart             # Push blueprint chart only
 ```
 
-2. **Push Blueprint**: Package and push this blueprint as a Helm Chart.
-```bash
-make push-chart
-```
-
-3. **Verify**: Argo CD will detect the new chart version in Zot and sync the applications defined in `values.yaml`.
+Verify: Argo CD will detect the new chart version in Zot and sync the applications defined in `values.yaml`.
 
 ---
 
@@ -141,7 +148,7 @@ observability:
     version: "3.7.2"
 
 tls:
-  mode: disabled  # disabled, self-signed, byoc, smallstep, vault, smallstep-vault
+  mode: smallstep  # disabled, self-signed, byoc, smallstep (default), vault, smallstep-vault
 ```
 
 ---
@@ -184,20 +191,25 @@ Genesis Platform Blueprint supports multiple TLS certificate management modes:
 
 | Mode | Description | Use Case |
 |------|-------------|----------|
-| `disabled` | HTTP only (default) | Development/testing |
+| `disabled` | HTTP only | Development/testing |
 | `self-signed` | Helm-generated self-signed certificates | Quick testing |
 | `byoc` | Bring Your Own Certificate | Existing certificates |
-| `smallstep` | Smallstep step-ca | Recommended for simple scenarios |
+| `smallstep` | Smallstep step-ca (**default**) | One-click setup, recommended for simple scenarios |
 | `vault` | HashiCorp Vault PKI | Existing Vault infrastructure |
 | `smallstep-vault` | Smallstep RA + Vault CA | Recommended for production |
 
 ### Quick HTTPS Setup
 
+`make bootstrap` enables Smallstep TLS mode by default and auto-creates the provisioner password.
+
+For manual setup or switching from other modes:
+
 ```bash
-# 1. Download and push Smallstep charts
+# 1. Download and push Smallstep charts (if not present)
 make setup-tls-smallstep
 
-# 2. Create provisioner password
+# 2. To customize provisioner password
+kubectl delete secret step-provisioner-password -n devops
 kubectl create secret generic step-provisioner-password \
   --from-literal=password=YOUR_SECURE_PASSWORD -n devops
 
