@@ -14,75 +14,71 @@ metadata:
     argocd.argoproj.io/sync-wave: "-18"
 spec:
   project: {{ .Values.project }}
-  source:
-    {{- if .Values.tls.smallstep.ca.useLocalChart }}
-    repoURL: {{ .Values.devops.repoURL }}/step-certificates
-    {{- else }}
-    repoURL: https://smallstep.github.io/helm-charts
-    chart: step-certificates
-    {{- end }}
-    targetRevision: {{ .Values.tls.smallstep.ca.version | quote }}
-    helm:
-      valuesObject:
-        # CA configuration
-        ca:
-          name: "Genesis CA"
-          dns: {{ .Values.tls.smallstep.ca.dns }}
-          address: {{ .Values.tls.smallstep.ca.address | quote }}
-
-        # Provisioners
-        provisioner:
-          name: {{ (index .Values.tls.smallstep.ca.provisioners 0).name | quote }}
-
-        {{- if eq .Values.tls.smallstep.ca.mode "ra" }}
-        # RA Mode configuration
-        inject:
-          enabled: true
-          config:
-            files:
-              ca.json:
-                authority:
-                  type: {{ .Values.tls.smallstep.ca.ra.upstream }}
-                  {{- if eq .Values.tls.smallstep.ca.ra.upstream "vaultcas" }}
-                  certificateAuthority: {{ .Values.tls.smallstep.ca.ra.vaultcas.address | quote }}
-                  certificateAuthorityFingerprint: ""
-                  config:
-                    pkiMountPath: {{ .Values.tls.smallstep.ca.ra.vaultcas.pkiMountPath | quote }}
-                    pkiRoleDefault: {{ .Values.tls.smallstep.ca.ra.vaultcas.pkiRole | quote }}
-                    {{- if eq .Values.tls.smallstep.ca.ra.vaultcas.authType "kubernetes" }}
-                    authType: kubernetes
-                    authMountPath: {{ .Values.tls.smallstep.ca.ra.vaultcas.authMountPath | quote }}
-                    authRole: {{ .Values.tls.smallstep.ca.ra.vaultcas.authRole | quote }}
-                    {{- end }}
-                  {{- end }}
-        {{- end }}
-
-        # Password configuration
-        {{- if .Values.tls.smallstep.ca.password.existingSecret }}
-        existingSecrets:
-          enabled: true
-          ca: true
-        {{- end }}
-
-        # Persistence
-        persistence:
-          enabled: {{ .Values.tls.smallstep.ca.persistence.enabled }}
-          size: {{ .Values.tls.smallstep.ca.persistence.size }}
-          {{- if .Values.tls.smallstep.ca.persistence.storageClass }}
-          storageClass: {{ .Values.tls.smallstep.ca.persistence.storageClass | quote }}
-          {{- end }}
-
-        # Resources
-        resources:
-          {{- toYaml .Values.tls.smallstep.ca.resources | nindent 10 }}
-
-        # ServiceAccount for Kubernetes auth
-        serviceAccount:
-          create: true
-          name: step-certificates
-
   destination:
     server: {{ .Values.destinationServer }}
     namespace: {{ .Values.devops.namespace }}
   {{- include "genesis.syncPolicy" . | nindent 2 }}
+  sources:
+    - repoURL: {{ .Values.devops.repoURL }}/step-certificates
+      targetRevision: {{ .Values.tls.smallstep.ca.version | quote }}
+      path: .
+      helm:
+        releaseName: step-certificates
+        valuesObject:
+          # CA configuration
+          ca:
+            name: "Genesis CA"
+            dns: {{ .Values.tls.smallstep.ca.dns }}
+            address: {{ .Values.tls.smallstep.ca.address | quote }}
+
+          # Provisioners
+          provisioner:
+            name: {{ (index .Values.tls.smallstep.ca.provisioners 0).name | quote }}
+
+          {{- if eq .Values.tls.smallstep.ca.mode "ra" }}
+          # RA Mode configuration
+          inject:
+            enabled: true
+            config:
+              files:
+                ca.json:
+                  authority:
+                    type: {{ .Values.tls.smallstep.ca.ra.upstream }}
+                    {{- if eq .Values.tls.smallstep.ca.ra.upstream "vaultcas" }}
+                    certificateAuthority: {{ .Values.tls.smallstep.ca.ra.vaultcas.address | quote }}
+                    certificateAuthorityFingerprint: ""
+                    config:
+                      pkiMountPath: {{ .Values.tls.smallstep.ca.ra.vaultcas.pkiMountPath | quote }}
+                      pkiRoleDefault: {{ .Values.tls.smallstep.ca.ra.vaultcas.pkiRole | quote }}
+                      {{- if eq .Values.tls.smallstep.ca.ra.vaultcas.authType "kubernetes" }}
+                      authType: kubernetes
+                      authMountPath: {{ .Values.tls.smallstep.ca.ra.vaultcas.authMountPath | quote }}
+                      authRole: {{ .Values.tls.smallstep.ca.ra.vaultcas.authRole | quote }}
+                      {{- end }}
+                    {{- end }}
+          {{- end }}
+
+          # Password configuration
+          {{- if .Values.tls.smallstep.ca.password.existingSecret }}
+          existingSecrets:
+            enabled: true
+            ca: true
+          {{- end }}
+
+          # Persistence
+          persistence:
+            enabled: {{ .Values.tls.smallstep.ca.persistence.enabled }}
+            size: {{ .Values.tls.smallstep.ca.persistence.size }}
+            {{- if .Values.tls.smallstep.ca.persistence.storageClass }}
+            storageClass: {{ .Values.tls.smallstep.ca.persistence.storageClass | quote }}
+            {{- end }}
+
+          # Resources
+          resources:
+            {{- toYaml .Values.tls.smallstep.ca.resources | nindent 12 }}
+
+          # ServiceAccount for Kubernetes auth
+          serviceAccount:
+            create: true
+            name: step-certificates
 {{- end }}

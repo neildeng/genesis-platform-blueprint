@@ -15,23 +15,19 @@ metadata:
     argocd.argoproj.io/sync-wave: "-17"
 spec:
   project: {{ .Values.project }}
-  source:
-    {{- if .Values.tls.smallstep.issuer.useLocalChart }}
-    repoURL: {{ .Values.devops.repoURL }}/step-issuer
-    {{- else }}
-    repoURL: https://smallstep.github.io/helm-charts
-    chart: step-issuer
-    {{- end }}
-    targetRevision: {{ .Values.tls.smallstep.issuer.version | quote }}
-    helm:
-      valuesObject:
-        # Install CRDs
-        crds:
-          create: true
-
   destination:
     server: {{ .Values.destinationServer }}
     namespace: step-issuer
   {{- include "genesis.syncPolicy" . | nindent 2 }}
+  sources:
+    - repoURL: {{ .Values.devops.repoURL }}/step-issuer
+      targetRevision: {{ .Values.tls.smallstep.issuer.version | quote }}
+      path: .
+      helm:
+        releaseName: step-issuer
+        valuesObject:
+          # Install CRDs
+          crds:
+            create: true
 {{- end }}
 {{- end }}
