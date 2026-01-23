@@ -79,7 +79,7 @@ make bootstrap (一鍵部署)
 | 1 | `-25` | `vault` | HashiCorp Vault（如啟用） |
 | 2 | `-24` | `vault-config` | Vault ServiceAccount 和 RBAC |
 | 3 | `-23` | `vault-pki-config` | Vault PKI 配置 Job |
-| 4 | `-20` | `self-signed` / `cert-manager` | 自簽名憑證或 cert-manager |
+| 4 | `-7` | `self-signed` | 自簽名憑證（istio-base 之後） |
 | 5 | `-18` | `step-certificates` | Smallstep CA（如啟用） |
 | 6 | `-17` | `step-issuer` | step-issuer 控制器 |
 | 7 | `-15` | `step-cluster-issuer` | StepClusterIssuer Application |
