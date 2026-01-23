@@ -35,7 +35,8 @@ spec:
         mode: Terminate
         {{- if ne .Values.tls.mode "disabled" }}
         certificateRefs:
-          - kind: Secret
+          - group: ''
+            kind: Secret
             name: {{ include "genesis.gatewayTlsSecretName" . }}
             namespace: istio-system
         {{- end }}
