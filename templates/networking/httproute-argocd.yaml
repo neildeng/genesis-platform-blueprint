@@ -25,6 +25,6 @@ spec:
         - group: ''
           kind: Service
           name: argocd-server
-          port: 443
+          port: 80
           weight: 1
 {{- end }}
