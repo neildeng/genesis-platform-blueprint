@@ -1,25 +1,21 @@
-{{ if index .Values "service-mesh" "features" "istio" "istiod" "enabled" }}
+{{- if and (index .Values "service-mesh" "enabled") (index .Values "service-mesh" "istio" "istiod" "enabled") }}
 ---
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
   name: istio-istiod
-  namespace: devops
+  namespace: {{ .Values.devops.namespace }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "-6"
 spec:
-  project: default
+  project: {{ .Values.project }}
   destination:
     namespace: istio-system
-    server: https://kubernetes.default.svc
-  syncPolicy:
-    automated:
-      prune: true
-      selfHeal: true
-    syncOptions:
-      - ApplyOutOfSyncOnly=true
-      - CreateNamespace=true
+    server: {{ .Values.destinationServer }}
+  {{- include "genesis.syncPolicy" . | nindent 2 }}
   sources:
-    - repoURL: {{ index .Values "devops" "repoURL" }}/istiod
-      targetRevision: {{ index .Values "service-mesh" "features" "istio" "istiod" "version" }}
+    - repoURL: {{ .Values.devops.repoURL }}/istiod
+      targetRevision: {{ index .Values "service-mesh" "istio" "istiod" "version" }}
       path: .
       helm:
         releaseName: istio-istiod
@@ -35,4 +31,4 @@ spec:
         - /webhooks/0/failurePolicy
       kind: ValidatingWebhookConfiguration
       name: istiod-default-validator
-{{ end }}
+{{- end }}
