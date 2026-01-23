@@ -3,6 +3,7 @@
 cluster:
   name: none
   stage: none
+  domain: genesis.k8s
 
 # Repository URL where the sub-charts/directories are located.
 # Defaults to the Zot registry inside the cluster.
@@ -10,34 +11,332 @@ devops:
   namespace: devops
   repoURL: oci://zot.devops.svc.cluster.local:5000/devops
   targetRevision: "0.0.1-beta.1"
-  valuesRepoURL: oci://zot.devops.svc.cluster.local:5000/devops/genesis-platform-blueprint
 
 # Global settings
 project: default
 destinationServer: https://kubernetes.default.svc
 
+# ============================================
 # Application Modules
+# ============================================
+
 cicd:
   enabled: true
-  features:
-    gitea:
+  argocd:
+    enabled: true
+    version: "9.2.4"
+    httpRoute:
       enabled: true
-      version: "12.4.0"
+  gitea:
+    enabled: true
+    version: "12.4.0"
+    httpRoute:
+      enabled: true
 
 gateway-api:
   enabled: true
-  features:
-    standard:
+  crds:
+    enabled: true
+    version: "1.4.1"
+    # Note: CRDs are pre-packaged via `make package-gateway-api-crds`
+    # The variant (standard/experimental) is determined at packaging time
+  metallb:
+    enabled: true
+    version: "0.15.3"
+    addresses:
+      - 192.168.247.100-192.168.247.110
+  gateway:
+    enabled: true
+    className: istio
+    http:
       enabled: true
-      version: "1.4.1"
+      port: 80
+    https:
+      enabled: false
+      port: 443
 
 service-mesh:
   enabled: true
-  features:
-    istio:
-      base:
+  istio:
+    base:
+      enabled: true
+      version: "1.28.2"
+    istiod:
+      enabled: true
+      version: "1.28.2"
+
+observability:
+  enabled: false
+  namespace: observability
+  k8s-monitoring:
+    enabled: false
+    version: "3.7.2"
+    cluster:
+      name: genesis
+    destinations:
+      prometheus:
+        url: http://prometheus-server.observability.svc.cluster.local/api/v1/write
+      loki:
+        url: http://loki.observability.svc.cluster.local:3100/loki/api/v1/push
+
+# ============================================
+# TLS Certificate Management
+# ============================================
+tls:
+  # TLS mode selection:
+  # - disabled: Keep HTTP only (development)
+  # - self-signed: Helm-generated self-signed certificates (quick testing)
+  # - byoc: Bring Your Own Certificate
+  # - smallstep: Use Smallstep step-ca only
+  # - vault: Use HashiCorp Vault PKI only
+  # - smallstep-vault: Smallstep RA + Vault CA (recommended for production)
+  mode: disabled
+
+  # Common certificate settings
+  secretName: genesis-tls
+  secretNamespace: ""  # Empty uses devops namespace
+  duration: 8760h      # 1 year
+  renewBefore: 720h    # 30 days before expiry
+
+  # ============================================
+  # Self-signed mode configuration
+  # ============================================
+  selfSigned:
+    validity: 365  # days
+    organization: "Genesis Platform"
+
+  # ============================================
+  # BYOC (Bring Your Own Certificate) mode
+  # ============================================
+  byoc:
+    # Pre-created TLS Secret name
+    secretName: "genesis-tls"
+    # CA certificate Secret (for service-to-service verification)
+    caSecretName: "genesis-ca"
+    # Inject CA certificate into trust store
+    injectCA: true
+
+  # ============================================
+  # Smallstep configuration
+  # ============================================
+  smallstep:
+    # step-certificates (Private CA)
+    ca:
+      enabled: true
+      version: "1.29.4"
+      useLocalChart: true  # Use pre-packaged chart for air-gap
+
+      # CA mode:
+      # - standalone: Independent CA (self-signing)
+      # - ra: Registration Authority (connects to upstream CA)
+      mode: standalone
+
+      # Standalone mode settings
+      standalone:
+        rootCA:
+          # Use existing Root CA
+          existingSecret: ""
+          # Or auto-generate
+          generate: true
+          keyType: EC
+          keyCurve: P-384
+          validity: 87600h  # 10 years
+
+      # RA mode settings (connects to Vault)
+      ra:
+        # Upstream CA type: vaultcas, stepcas, cloudcas
+        upstream: vaultcas
+        vaultcas:
+          address: "https://vault.devops.svc.cluster.local:8200"
+          pkiMountPath: "pki"
+          pkiRole: "genesis-issuer"
+          # Auth method: kubernetes, token, approle
+          authType: kubernetes
+          authMountPath: "kubernetes"
+          authRole: "step-ca"
+          # Token (only for authType: token)
+          token:
+            existingSecret: ""
+
+      # CA basic settings
+      dns: step-ca.devops.svc.cluster.local
+      address: ":9000"
+
+      # Provisioner configuration
+      provisioners:
+        - name: "genesis-jwk"
+          type: JWK
+          claims:
+            maxTTL: 720h
+            defaultTTL: 24h
+        - name: "genesis-acme"
+          type: ACME
+          claims:
+            maxTTL: 720h
+            defaultTTL: 24h
+
+      # Password settings
+      password:
+        existingSecret: ""
+        existingSecretKey: "password"
+        # Auto-generate (development only)
+        autoGenerate: false
+
+      # Persistence
+      persistence:
         enabled: true
-        version: "1.28.2"
-      istiod:
-        enabled: true
-        version: "1.28.2"
+        size: 1Gi
+        storageClass: ""
+
+      # Resources
+      resources:
+        requests:
+          cpu: 100m
+          memory: 128Mi
+        limits:
+          cpu: 500m
+          memory: 256Mi
+
+    # step-issuer (cert-manager integration)
+    issuer:
+      enabled: true
+      version: "0.9.4"
+      useLocalChart: true
+      kind: StepClusterIssuer
+      name: genesis-step-issuer
+
+    # autocert (mTLS auto-injection)
+    autocert:
+      enabled: false
+      version: "1.20.5"
+      useLocalChart: true
+      inject:
+        namespaces: []
+        excludeNamespaces:
+          - kube-system
+          - devops
+      certDuration: 24h
+      renewBefore: 8h
+
+  # ============================================
+  # HashiCorp Vault configuration
+  # ============================================
+  vault:
+    # Install Vault via this blueprint
+    install: false
+    version: "0.30.0"
+    useLocalChart: true
+
+    # External Vault connection (when install: false)
+    external:
+      address: ""
+      namespace: ""  # Vault Enterprise namespace
+
+    # Vault Server settings (when install: true)
+    server:
+      ha:
+        enabled: false
+        replicas: 3
+        raft:
+          enabled: true
+      storage:
+        type: raft
+        size: 10Gi
+        storageClass: ""
+      dev:
+        enabled: false
+      resources:
+        requests:
+          cpu: 250m
+          memory: 256Mi
+        limits:
+          cpu: 1000m
+          memory: 512Mi
+
+    # PKI Secrets Engine configuration
+    pki:
+      autoConfig: true
+      rootCA:
+        mountPath: pki-root
+        existingCert: ""
+        existingKey: ""
+        generate: true
+        commonName: "Genesis Root CA"
+        ttl: 87600h  # 10 years
+        keyType: rsa
+        keyBits: 4096
+      intermediateCA:
+        mountPath: pki
+        commonName: "Genesis Intermediate CA"
+        ttl: 43800h  # 5 years
+        keyType: rsa
+        keyBits: 4096
+      roles:
+        - name: genesis-issuer
+          allowedDomains:
+            - "cluster.local"
+          allowSubdomains: true
+          maxTTL: 720h
+
+    # Kubernetes authentication
+    kubernetes:
+      enabled: true
+      mountPath: kubernetes
+      roles:
+        - name: cert-manager
+          boundServiceAccounts:
+            - cert-manager
+          boundNamespaces:
+            - cert-manager
+          policies:
+            - pki-issuer
+        - name: step-ca
+          boundServiceAccounts:
+            - step-certificates
+          boundNamespaces:
+            - devops
+          policies:
+            - pki-issuer
+
+    # Vault Agent Injector
+    injector:
+      enabled: false
+
+    # Vault Secrets Operator
+    secretsOperator:
+      enabled: false
+      version: "0.10.0"
+
+  # ============================================
+  # cert-manager configuration (for vault mode)
+  # ============================================
+  certManager:
+    install: true
+    version: "1.17.2"
+    useLocalChart: true
+    vaultIssuer:
+      enabled: true
+      kind: ClusterIssuer
+      name: genesis-vault-issuer
+
+  # ============================================
+  # Enterprise mode extra configuration
+  # ============================================
+  enterprise:
+    hsm:
+      enabled: false
+      pkcs11:
+        module: ""
+        slot: 0
+        pin:
+          existingSecret: ""
+      cloudKMS:
+        provider: ""
+        keyRing: ""
+        keyName: ""
+    offlineRootCA:
+      enabled: false
+      certSecret: ""
+    audit:
+      enabled: false
+      destination: stdout

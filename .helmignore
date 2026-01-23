@@ -1,0 +1,3 @@
+bootstrap/oci-repos/packages/*.tgz
+
+.helmignore
