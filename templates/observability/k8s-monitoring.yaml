@@ -1,0 +1,88 @@
+{{- if and .Values.observability.enabled (index .Values "observability" "k8s-monitoring" "enabled") }}
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: k8s-monitoring
+  namespace: {{ .Values.devops.namespace }}
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: {{ .Values.project }}
+  destination:
+    namespace: {{ .Values.observability.namespace }}
+    server: {{ .Values.destinationServer }}
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - ApplyOutOfSyncOnly=true
+      - ServerSideApply=true
+      - CreateNamespace=true
+  sources:
+    - repoURL: {{ .Values.devops.repoURL }}/k8s-monitoring
+      targetRevision: {{ index .Values "observability" "k8s-monitoring" "version" }}
+      helm:
+        releaseName: k8s-monitoring
+        ignoreMissingValueFiles: true
+        valuesObject:
+          cluster:
+            name: {{ index .Values "observability" "k8s-monitoring" "cluster" "name" }}
+          selfReporting:
+            enabled: false
+          destinations:
+            - name: localPrometheus
+              type: prometheus
+              url: {{ index .Values "observability" "k8s-monitoring" "destinations" "prometheus" "url" }}
+            - name: localLoki
+              type: loki
+              url: {{ index .Values "observability" "k8s-monitoring" "destinations" "loki" "url" }}
+          autoInstrumentation:
+            enabled: true
+          prometheusOperatorObjects:
+            enabled: true
+          clusterMetrics:
+            enabled: true
+          alloy-metrics:
+            enabled: true
+          clusterEvents:
+            enabled: true
+          alloy-singleton:
+            enabled: true
+          podLogs:
+            enabled: false
+          podLogsViaKubernetesApi:
+            enabled: true
+          nodeLogs:
+            enabled: false
+          alloy-logs:
+            enabled: true
+            alloy:
+              clustering:
+                enabled: true
+          applicationObservability:
+            enabled: true
+            receivers:
+              otlp:
+                grpc:
+                  enabled: true
+          profiling:
+            enabled: true
+          profilesReceiver:
+            enabled: true
+          alloy-profiles:
+            enabled: true
+          alloy-receiver:
+            enabled: true
+            alloy:
+              extraPorts:
+                - name: profiles
+                  port: 4040
+                  targetPort: 4040
+                  protocol: TCP
+                - name: otlp-grpc
+                  port: 4317
+                  targetPort: 4317
+                  protocol: TCP
+{{- end }}
