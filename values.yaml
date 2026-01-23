@@ -52,7 +52,7 @@ gateway-api:
       enabled: true
       port: 80
     https:
-      enabled: false
+      enabled: true
       port: 443
 
 service-mesh:
@@ -84,13 +84,13 @@ observability:
 # ============================================
 tls:
   # TLS mode selection:
-  # - disabled: Keep HTTP only (default, for simple one-click deployment)
-  # - self-signed: Helm-generated self-signed certificates (quick testing)
+  # - disabled: Keep HTTP only
+  # - self-signed: Helm-generated self-signed certificates (default, for one-click deployment)
   # - byoc: Bring Your Own Certificate
   # - smallstep: Use Smallstep step-ca only
   # - vault: Use HashiCorp Vault PKI only
   # - smallstep-vault: Smallstep RA + Vault CA (recommended for production)
-  mode: disabled
+  mode: self-signed
 
   # Common certificate settings
   secretName: genesis-tls

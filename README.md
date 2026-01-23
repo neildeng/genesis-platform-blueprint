@@ -76,6 +76,7 @@ This command automatically performs:
 - **Phase 3**: Create OCI repository secrets and app-mate
 
 After completion, Argo CD will auto-sync and deploy all enabled components (Gitea, Istio, Gateway API, MetalLB, etc.).
+Default provides both HTTP (80) and HTTPS (443) with self-signed certificates.
 
 ### Advanced: Individual Operations
 
@@ -147,7 +148,7 @@ observability:
     version: "3.7.2"
 
 tls:
-  mode: disabled  # disabled (default), self-signed, byoc, smallstep, vault, smallstep-vault
+  mode: self-signed  # disabled, self-signed (default), byoc, smallstep, vault, smallstep-vault
 ```
 
 ---
@@ -190,8 +191,8 @@ Genesis Platform Blueprint supports multiple TLS certificate management modes:
 
 | Mode | Description | Use Case |
 |------|-------------|----------|
-| `disabled` | HTTP only (**default**) | One-click setup, development/testing |
-| `self-signed` | Helm-generated self-signed certificates | Quick testing |
+| `disabled` | HTTP only | Development/testing |
+| `self-signed` | Helm-generated self-signed certificates (**default**) | One-click setup, HTTP + HTTPS |
 | `byoc` | Bring Your Own Certificate | Existing certificates |
 | `smallstep` | Smallstep step-ca | Recommended for simple scenarios |
 | `vault` | HashiCorp Vault PKI | Existing Vault infrastructure |

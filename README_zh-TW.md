@@ -76,6 +76,7 @@ make bootstrap
 - **Phase 3**：建立 OCI repository secrets 和 app-mate
 
 完成後 Argo CD 會自動同步並部署所有啟用的組件（Gitea、Istio、Gateway API、MetalLB 等）。
+預設同時提供 HTTP (80) 和 HTTPS (443)，使用自簽名憑證。
 
 ### 進階：個別操作
 
@@ -147,7 +148,7 @@ observability:
     version: "3.7.2"
 
 tls:
-  mode: disabled  # disabled（預設）, self-signed, byoc, smallstep, vault, smallstep-vault
+  mode: self-signed  # disabled, self-signed（預設）, byoc, smallstep, vault, smallstep-vault
 ```
 
 ---
@@ -190,8 +191,8 @@ Genesis Platform Blueprint 支援多種 TLS 憑證管理模式：
 
 | 模式 | 說明 | 適用場景 |
 |------|------|----------|
-| `disabled` | 維持 HTTP（**預設**） | 一鍵安裝，開發測試環境 |
-| `self-signed` | Helm 自動生成自簽名憑證 | 快速測試 |
+| `disabled` | 維持 HTTP | 開發測試環境 |
+| `self-signed` | Helm 自動生成自簽名憑證（**預設**） | 一鍵安裝，HTTP + HTTPS |
 | `byoc` | 業主自帶憑證 | 有現有憑證的環境 |
 | `smallstep` | Smallstep step-ca | 推薦簡單場景 |
 | `vault` | HashiCorp Vault PKI | 已有 Vault 基礎設施 |

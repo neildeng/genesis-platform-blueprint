@@ -244,8 +244,8 @@ Genesis Platform Blueprint 支援多種 TLS 憑證管理模式，適用於不同
 
 | 模式 | 說明 | 適用場景 |
 |------|------|----------|
-| `disabled` | 維持 HTTP（**預設**） | 一鍵安裝，開發測試環境 |
-| `self-signed` | Helm 自動生成自簽名憑證 | 快速測試 |
+| `disabled` | 維持 HTTP | 開發測試環境 |
+| `self-signed` | Helm 自動生成自簽名憑證（**預設**） | 一鍵安裝，快速測試 |
 | `byoc` | 業主自帶憑證 | 有現有憑證的環境 |
 | `smallstep` | Smallstep step-ca | 推薦簡單場景 |
 | `vault` | HashiCorp Vault PKI | 已有 Vault 基礎設施 |
@@ -419,7 +419,7 @@ observability:
     version: "3.7.2"
 
 tls:
-  mode: disabled          # disabled（預設）, self-signed, byoc, smallstep, vault, smallstep-vault
+  mode: self-signed       # disabled, self-signed（預設）, byoc, smallstep, vault, smallstep-vault
   smallstep:
     ca:
       enabled: true
