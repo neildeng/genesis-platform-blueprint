@@ -1,27 +1,31 @@
-{{ if index .Values "cicd" "features" "gitea" "enabled" }}
+{{- if and .Values.cicd.enabled .Values.cicd.gitea.enabled }}
 ---
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
   name: gitea
-  namespace: devops
+  namespace: {{ .Values.devops.namespace }}
 spec:
-  project: default
+  project: {{ .Values.project }}
   destination:
-    namespace: devops
-    server: https://kubernetes.default.svc
-  syncPolicy:
-    automated:
-      prune: true
-      selfHeal: true
-    syncOptions:
-      - ApplyOutOfSyncOnly=true
-      - CreateNamespace=true
+    namespace: {{ .Values.devops.namespace }}
+    server: {{ .Values.destinationServer }}
+  {{- include "genesis.syncPolicy" . | nindent 2 }}
   sources:
-    - repoURL: {{ index .Values "devops" "repoURL" }}/gitea
-      targetRevision: {{ index .Values "cicd" "features" "gitea" "version"}}
+    - repoURL: {{ .Values.devops.repoURL }}/gitea
+      targetRevision: {{ .Values.cicd.gitea.version }}
       path: .
       helm:
         releaseName: gitea
         ignoreMissingValueFiles: true
-{{ end }}
+        valuesObject:
+          gitea:
+            config:
+              APP_NAME: "GitOps: genesis platform"
+              actions:
+                ENABLED: true
+              server:
+                DOMAIN: gitea.{{ .Values.cluster.domain }}
+                ROOT_URL: http://gitea.{{ .Values.cluster.domain }}
+                SSH_DOMAIN: gitea.{{ .Values.cluster.domain }}
+{{- end }}

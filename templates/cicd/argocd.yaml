@@ -1,0 +1,25 @@
+{{- if and .Values.cicd.enabled .Values.cicd.argocd.enabled }}
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: argocd
+  namespace: {{ .Values.devops.namespace }}
+spec:
+  project: {{ .Values.project }}
+  destination:
+    namespace: {{ .Values.devops.namespace }}
+    server: {{ .Values.destinationServer }}
+  {{- include "genesis.syncPolicy" . | nindent 2 }}
+  sources:
+    - repoURL: {{ .Values.devops.repoURL }}/argo-cd
+      targetRevision: {{ .Values.cicd.argocd.version }}
+      path: .
+      helm:
+        releaseName: argocd
+        ignoreMissingValueFiles: true
+        valuesObject:
+          configs:
+            params:
+              server.insecure: true
+{{- end }}
