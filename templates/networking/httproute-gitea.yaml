@@ -1,0 +1,30 @@
+{{- if and .Values.cicd.enabled .Values.cicd.gitea.enabled .Values.cicd.gitea.httpRoute.enabled }}
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: gitea
+  namespace: {{ .Values.devops.namespace }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "10"
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  parentRefs:
+    - group: gateway.networking.k8s.io
+      kind: Gateway
+      name: genesis-gateway
+      namespace: istio-system
+  hostnames:
+    - "gitea.{{ .Values.cluster.domain }}"
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /
+      backendRefs:
+        - group: ''
+          kind: Service
+          name: gitea-http
+          port: 3000
+          weight: 1
+{{- end }}
